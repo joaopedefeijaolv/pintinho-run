@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pintinho Runner 🐥</title>
+  <style>
+    body {
+      margin: 0;
+      background: #87ceeb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      background: #f4f4f4;
+      border: 2px solid #333;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="game" width="800" height="300"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// CONFIG
+let gameSpeed = 6;
+let gravity = 0.6;
+let score = 0;
+let gameOver = false;
+
+// PINTINHO
+const chick = {
+  x: 80,
+  y: 220,
+  width: 40,
+  height: 40,
+  velocityY: 0,
+  jump() {
+    if (this.y >= 220) {
+      this.velocityY = -12;
+    }
+  },
+  update() {
+    this.velocityY += gravity;
+    this.y += this.velocityY;
+    if (this.y > 220) {
+      this.y = 220;
+      this.velocityY = 0;
+    }
+  },
+  draw() {
+    ctx.fillStyle = "yellow";
+    ctx.beginPath();
+    ctx.arc(this.x + 20, this.y + 20, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    // olho
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.arc(this.x + 28, this.y + 15, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+
+// ÁRVORES
+let trees = [];
+
+function spawnTree() {
+  trees.push({
+    x: canvas.width,
+    y: 200,
+    width: 30,
+    height: 60
+  });
+}
+
+function updateTrees() {
+  for (let i = 0; i < trees.length; i++) {
+    trees[i].x -= gameSpeed;
+
+    // colisão
+    if (
+      chick.x < trees[i].x + trees[i].width &&
+      chick.x + chick.width > trees[i].x &&
+      chick.y < trees[i].y + trees[i].height &&
+      chick.y + chick.height > trees[i].y
+    ) {
+      gameOver = true;
+    }
+  }
+
+  trees = trees.filter(tree => tree.x + tree.width > 0);
+}
+
+function drawTrees() {
+  ctx.fillStyle = "green";
+  trees.forEach(tree => {
+    ctx.fillRect(tree.x, tree.y, tree.width, tree.height);
+  });
+}
+
+// LOOP
+let frame = 0;
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // chão
+  ctx.fillStyle = "#654321";
+  ctx.fillRect(0, 260, canvas.width, 40);
+
+  chick.update();
+  chick.draw();
+
+  if (frame % 90 === 0) spawnTree();
+  updateTrees();
+  drawTrees();
+
+  // score
+  score++;
+  ctx.fillStyle = "#000";
+  ctx.font = "20px Arial";
+  ctx.fillText("Pontuação: " + score, 10, 30);
+
+  if (gameOver) {
+    ctx.fillStyle = "red";
+    ctx.font = "40px Arial";
+    ctx.fillText("GAME OVER", 260, 150);
+    ctx.font = "20px Arial";
+    ctx.fillText("Pressione ESPAÇO para reiniciar", 220, 190);
+    return;
+  }
+
+  frame++;
+  requestAnimationFrame(gameLoop);
+}
+
+// CONTROLES
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") {
+    if (gameOver) {
+      trees = [];
+      score = 0;
+      gameOver = false;
+      frame = 0;
+      gameLoop();
+    } else {
+      chick.jump();
+    }
+  }
+});
+
+// mobile
+canvas.addEventListener("touchstart", () => {
+  if (!gameOver) chick.jump();
+});
+
+gameLoop();
+</script>
+
+</body>
+</html>
